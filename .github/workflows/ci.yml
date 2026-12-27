@@ -2,9 +2,9 @@ name: CI - IT-Network PFA
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, dev, qualification, prod, 'feature/**']
   pull_request:
-    branches: [main, master]
+    branches: [main, dev, qualification, prod]
 
 jobs:
   backend-tests:
