@@ -40,3 +40,16 @@ jobs:
         run: npm install
       - name: TypeScript check & Vite build
         run: npm run build
+
+  docker-build:
+    name: Docker (Build images backend & frontend)
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t itnetwork-backend:ci ./backend
+      - name: Build frontend image
+        run: docker build -t itnetwork-frontend:ci ./frontend
+      - name: Validate docker-compose.yml
+        run: docker compose config -q
