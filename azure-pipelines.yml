@@ -1,0 +1,137 @@
+# Pipeline CI/CD multi-stages Azure Pipelines — IT-Network PFA
+# Conforme au cours « Automatisation du pipeline CI/CD » (Pr. Imane Chlioui)
+
+trigger:
+  branches:
+    include:
+      - main
+      - dev
+      - qualification
+      - prod
+  paths:
+    exclude:
+      - docs/*
+      - '*.md'
+
+pr:
+  branches:
+    include:
+      - main
+      - dev
+      - qualification
+      - prod
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  MAVEN_CACHE_FOLDER: $(Pipeline.Workspace)/.m2/repository
+  NODE_VERSION: '20.x'
+  APP_VERSION: '1.0.0'
+
+stages:
+  - stage: Build
+    displayName: 'Build, Tests et Artefacts'
+    jobs:
+      - job: BackendMaven
+        displayName: 'Back-end (Java 21 + Maven)'
+        steps:
+          - task: Cache@2
+            displayName: 'Cache dépôt local Maven'
+            inputs:
+              key: 'maven | "$(Agent.OS)" | backend/pom.xml'
+              path: $(MAVEN_CACHE_FOLDER)
+
+          - task: Maven@4
+            displayName: 'Maven clean verify et rapports JUnit'
+            inputs:
+              mavenPomFile: backend/pom.xml
+              goals: clean verify
+              options: '-B -ntp -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)'
+              javaHomeOption: JDKVersion
+              jdkVersionOption: '1.21'
+              publishJUnitResults: true
+              testResultsFiles: '**/surefire-reports/TEST-*.xml'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publier l artefact JAR'
+            inputs:
+              targetPath: backend/target/it-network-backend-$(APP_VERSION).jar
+              artifact: backend-jar
+
+      - job: FrontendNpm
+        displayName: 'Front-end (Node 20 + npm ci)'
+        steps:
+          - task: NodeTool@0
+            displayName: 'Installer Node.js'
+            inputs:
+              versionSpec: $(NODE_VERSION)
+
+          - script: |
+              cd frontend
+              npm ci
+              npm run build
+            displayName: 'Installer (npm ci) et builder Vite'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publier l artefact dist'
+            inputs:
+              targetPath: frontend/dist
+              artifact: frontend-dist
+
+  - stage: Docker
+    displayName: 'Construction des images Docker'
+    dependsOn: Build
+    condition: succeeded()
+    jobs:
+      - job: BuildImages
+        displayName: 'Build & validation Compose'
+        steps:
+          - script: |
+              docker build --build-arg APP_VERSION=$(APP_VERSION) -t itnetwork-backend:$(Build.BuildId) ./backend
+              docker build --build-arg APP_VERSION=$(APP_VERSION) -t itnetwork-frontend:$(Build.BuildId) ./frontend
+              docker compose config -q
+            displayName: 'Construire images et valider docker-compose.yml'
+
+          # Pour pousser vers Docker Hub après création de la connexion de service `dockerhub-connexion` :
+          # - task: Docker@2
+          #   displayName: 'Build & Push backend'
+          #   inputs:
+          #     command: buildAndPush
+          #     containerRegistry: dockerhub-connexion
+          #     repository: <votre-id>/itnetwork-backend
+          #     Dockerfile: backend/Dockerfile
+          #     buildContext: backend
+          #     tags: |
+          #       $(Build.BuildId)
+          #       $(APP_VERSION)
+
+  - stage: DeployQualification
+    displayName: 'Déploiement Qualification (Recette)'
+    dependsOn: Docker
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/qualification'))
+    jobs:
+      - deployment: DeployRecette
+        environment: qualification
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: current
+                  artifact: backend-jar
+                - script: echo "Déploiement en qualification depuis $(Pipeline.Workspace)/backend-jar (build $(Build.BuildId))"
+
+  - stage: DeployProduction
+    displayName: 'Déploiement Production'
+    dependsOn: Docker
+    condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'), eq(variables['Build.SourceBranch'], 'refs/heads/prod')))
+    jobs:
+      - deployment: DeployProd
+        environment: production
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: current
+                  artifact: backend-jar
+                - script: echo "Déploiement en production depuis $(Pipeline.Workspace)/backend-jar (build $(Build.BuildId))"
