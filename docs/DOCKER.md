@@ -78,3 +78,5 @@ docker pull <votre-id>/itnetwork-frontend:1.0.0
 ```
 
 > **En production :** toujours utiliser un **tag précis** (ex. `:1.0.0`) plutôt que `:latest`, et ne jamais placer de secret dans une image.
+
+Pour un script automatisé de publication et le pas-à-pas complet du TP (exercices 1 à 20 + tableau des erreurs fréquentes), voir [TP-DOCKER-HUB.md](TP-DOCKER-HUB.md) et [scripts/docker-hub-publish.ps1](../scripts/docker-hub-publish.ps1).
