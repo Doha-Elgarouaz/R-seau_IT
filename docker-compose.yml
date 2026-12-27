@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: itnetwork-postgres
+    environment:
+      POSTGRES_DB: itnetwork
+      POSTGRES_USER: itnetwork
+      POSTGRES_PASSWORD: itnetwork_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U itnetwork -d itnetwork"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    container_name: itnetwork-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/itnetwork
+      DB_USER: itnetwork
+      DB_PASSWORD: itnetwork_password
+      JWT_SECRET: ${JWT_SECRET:-change-me-super-secret-jwt-key-for-it-network-pfa-2026-256bits}
+      LLM_PROVIDER: ${LLM_PROVIDER:-local}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads_data:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: itnetwork-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  postgres_data:
+  uploads_data:

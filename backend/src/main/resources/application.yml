@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: it-network-backend
+  datasource:
+    url: jdbc:h2:mem:itnetwork;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:it-network-pfa-emsi-5dsim-2026-super-secret-jwt-key-256bits}
+    expiration-ms: 86400000
+  uploads:
+    cv-dir: ${CV_UPLOAD_DIR:uploads/cv}
+  llm:
+    provider: ${LLM_PROVIDER:local}
+    timeout-ms: 15000
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: gemini-2.0-flash
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      model: gpt-4o-mini
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
