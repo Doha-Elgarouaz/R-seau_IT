@@ -1,0 +1,15 @@
+.git
+node_modules/
+dist/
+.vite/
+logs/
+*.log
+npm-debug.log*
+.env
+.env.*
+Dockerfile*
+.dockerignore
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

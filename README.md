@@ -56,3 +56,11 @@ docker compose up --build
 | `CANDIDAT` | `candidat@itnet.ma` | `password123` |
 | `RESP_ENTREPRISE` | `recruteur@itnet.ma` | `password123` |
 | `ADMIN` | `admin@itnet.ma` | `password123` |
+
+## Workflow Git & CI/CD
+
+Le projet suit un flux par branches d'environnement : `feature/*` → `dev` → `qualification` → `prod` (`main`).
+Chaque modification passe par une branche dédiée, une Pull Request et la CI GitHub Actions (`.github/workflows/ci.yml`), puis la branche de fonctionnalité est supprimée après fusion.
+
+Voir [CONTRIBUTING.md](CONTRIBUTING.md) pour le détail des commandes et bonnes pratiques.
+Voir [docs/DOCKER.md](docs/DOCKER.md) pour l'architecture Docker, les bonnes pratiques appliquées (`.dockerignore`, utilisateur non root, réseau `itnetwork-net`, `.env.example`) et le partage sur Docker Hub.

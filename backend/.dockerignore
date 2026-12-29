@@ -1,0 +1,14 @@
+.git
+target/
+uploads/
+logs/
+*.log
+.env
+.env.*
+Dockerfile*
+.dockerignore
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
